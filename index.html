@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BitStorm - Smart PPG Monitoring</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, "San Francisco", Arial, sans-serif;
+            overflow: hidden;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #d8dce2;
+            perspective: 1200px;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+        }
+
+        /* ===== ANIMATED BACKGROUND ===== */
+        .bg-animation {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: -2;
+            background: linear-gradient(135deg, #d8dce2 0%, #e1e5eb 35%, #eaecf0 70%, #dfe3e9 100%);
+            background-attachment: fixed;
+        }
+
+        .floating-blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(90px);
+        }
+
+        .blob-1 {
+            width: 350px;
+            height: 350px;
+            background: rgba(120, 140, 160, 0.08);
+            top: -50px;
+            right: -50px;
+            animation: float1 28s infinite ease-in-out;
+        }
+
+        .blob-2 {
+            width: 300px;
+            height: 300px;
+            background: rgba(140, 150, 170, 0.06);
+            bottom: -40px;
+            left: -40px;
+            animation: float2 32s infinite ease-in-out;
+        }
+
+        @keyframes float1 {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(-40px, -40px) scale(1.06); }
+        }
+
+        @keyframes float2 {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(40px, 40px) scale(1.06); }
+        }
+
+        /* ===== TORCH LIGHT EFFECT ===== */
+        .torch-light {
+            position: fixed;
+            top: -200px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 700px;
+            height: 900px;
+            background: radial-gradient(ellipse at center, rgba(120, 140, 160, 0.3) 0%, rgba(120, 140, 160, 0.12) 25%, rgba(120, 140, 160, 0.04) 50%, transparent 100%);
+            border-radius: 50%;
+            filter: blur(90px);
+            pointer-events: none;
+            z-index: 0;
+            animation: torchLightAnimation 4s ease-out 3.5s forwards;
+        }
+
+        @keyframes torchLightAnimation {
+            0% {
+                top: -500px;
+                opacity: 0;
+                transform: translateX(-50%) scale(0.4);
+            }
+            20% {
+                opacity: 1;
+            }
+            100% {
+                top: -80px;
+                opacity: 0.5;
+                transform: translateX(-50%) scale(1);
+            }
+        }
+
+        /* Particles */
+        .particles-bg {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .particle {
+            position: absolute;
+            width: 1.5px;
+            height: 1.5px;
+            background: rgba(120, 140, 160, 0.3);
+            border-radius: 50%;
+            box-shadow: 0 0 4px rgba(120, 140, 160, 0.4);
+        }
+
+        /* ===== STARTUP SCREEN WITH GREY ===== */
+        .startup-screen {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            background: linear-gradient(135deg, #d8dce2 0%, #e1e5eb 35%, #eaecf0 70%, #dfe3e9 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+            animation: fadeOutStartup 2.5s ease-out forwards 3.8s;
+        }
+
+        @keyframes fadeOutStartup {
+            0% { opacity: 1; visibility: visible; }
+            100% { opacity: 0; visibility: hidden; pointer-events: none; }
+        }
+
+        .startup-content {
+            text-align: center;
+            animation: scaleInStartup 1.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes scaleInStartup {
+            0% { transform: scale(0) rotateZ(-40deg); opacity: 0; }
+            50% { transform: scale(1.2) rotateZ(8deg); }
+            100% { transform: scale(1) rotateZ(0deg); opacity: 1; }
+        }
+
+        .startup-logo {
+            width: 240px;
+            height: 240px;
+            margin: 0 auto 40px;
+            animation: rotateLogo 4s linear, pulseLogo 2s ease-in-out 1s infinite;
+            filter: drop-shadow(0 0 30px rgba(120, 140, 160, 0.5));
+        }
+
+        @keyframes rotateLogo {
+            0% { transform: rotateZ(0deg) scale(0.6); }
+            50% { transform: rotateZ(180deg) scale(1.25); }
+            100% { transform: rotateZ(360deg) scale(1); }
+        }
+
+        @keyframes pulseLogo {
+            0%, 100% { filter: drop-shadow(0 0 25px rgba(120, 140, 160, 0.4)); }
+            50% { filter: drop-shadow(0 0 50px rgba(120, 140, 160, 0.7)); }
+        }
+
+        .startup-text {
+            color: #2d3e50;
+            font-size: 52px;
+            font-weight: 900;
+            letter-spacing: 5px;
+            animation: slideInText 1.4s ease-out 0.4s both;
+            text-shadow: 0 3px 15px rgba(0, 0, 0, 0.12);
+        }
+
+        @keyframes slideInText {
+            from { opacity: 0; transform: translateY(40px) scaleY(0.7); }
+            to { opacity: 1; transform: translateY(0) scaleY(1); }
+        }
+
+        .startup-subtitle {
+            color: #3d4f62;
+            font-size: 15px;
+            letter-spacing: 2.5px;
+            margin-top: 12px;
+            animation: slideInText 1.4s ease-out 0.8s both;
+            font-weight: 700;
+            text-shadow: 0 1px 5px rgba(0, 0, 0, 0.08);
+        }
+
+        .loading-dots {
+            font-size: 30px;
+            letter-spacing: 8px;
+            color: #4a5f77;
+            margin-top: 55px;
+            animation: slideInText 1.4s ease-out 1.2s both;
+            text-shadow: 0 1px 5px rgba(0, 0, 0, 0.08);
+        }
+
+        .dot {
+            display: inline-block;
+            animation: blink 1.4s infinite;
+        }
+
+        .dot:nth-child(2) { animation-delay: 0.25s; }
+        .dot:nth-child(3) { animation-delay: 0.5s; }
+
+        @keyframes blink {
+            0%, 60%, 100% { opacity: 0.25; }
+            30% { opacity: 0.85; }
+        }
+
+        /* ===== LOGIN CONTAINER ===== */
+        .login-container {
+            background: linear-gradient(135deg, #e5e9f0 0%, #ebeef4 50%, #e8ecf1 100%);
+            padding: 40px 48px;
+            width: 450px;
+            max-height: calc(100vh - 10px);
+            border-radius: 35px;
+            box-shadow: 
+                0 15px 55px rgba(120, 140, 160, 0.2),
+                0 0 90px rgba(120, 140, 160, 0.15);
+            text-align: center;
+            animation: slideUpForm 1.2s cubic-bezier(0.34, 1.56, 0.64, 1) 3.8s both;
+            transform-style: preserve-3d;
+            border: 1.5px solid rgba(120, 140, 160, 0.2);
+            position: relative;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .login-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(120, 140, 160, 0.35), transparent);
+            z-index: 1;
+        }
+
+        .login-container::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 350px;
+            height: 450px;
+            background: radial-gradient(ellipse at center, rgba(120, 140, 160, 0.25) 0%, transparent 70%);
+            border-radius: 50%;
+            filter: blur(60px);
+            pointer-events: none;
+            animation: torchGlowAnimation 4s ease-out 3.5s forwards;
+            z-index: 0;
+        }
+
+        @keyframes torchGlowAnimation {
+            0% { opacity: 0; transform: translateX(-50%) translateY(-120px) scale(0.4); }
+            50% { opacity: 1; }
+            100% { opacity: 0.6; transform: translateX(-50%) translateY(0) scale(1); }
+        }
+
+        @keyframes slideUpForm {
+            from { opacity: 0; transform: translateY(120px) rotateX(30deg) perspective(1000px); }
+            to { opacity: 1; transform: translateY(0) rotateX(0) perspective(1000px); }
+        }
+
+        .login-container:hover {
+            transform: translateY(-8px);
+            box-shadow: 
+                0 25px 75px rgba(120, 140, 160, 0.3),
+                0 0 120px rgba(120, 140, 160, 0.25);
+        }
+
+        /* ===== LOGO SECTION ===== */
+        .logo-wrapper {
+            position: relative;
+            width: 160px;
+            height: 160px;
+            margin: 0 auto 30px;
+            animation: slideInLogo 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) 4.1s both;
+            z-index: 2;
+        }
+
+        @keyframes slideInLogo {
+            from { opacity: 0; transform: translateY(-60px) scale(0.4) rotateZ(-40deg); }
+            to { opacity: 1; transform: translateY(0) scale(1) rotateZ(0); }
+        }
+
+        .logo-container {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #d8dce2, #e1e5eb);
+            border: 3px solid #b8c5d8;
+            border-radius: 35px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            box-shadow: 
+                0 0 70px rgba(120, 140, 160, 0.35),
+                inset 0 0 50px rgba(120, 140, 160, 0.12),
+                0 15px 40px rgba(120, 140, 160, 0.18);
+            animation: pulseLogoGlow 2.8s ease-in-out infinite;
+            transform-style: preserve-3d;
+        }
+
+        @keyframes pulseLogoGlow {
+            0%, 100% {
+                box-shadow: 0 0 70px rgba(120, 140, 160, 0.35), inset 0 0 50px rgba(120, 140, 160, 0.12), 0 15px 40px rgba(120, 140, 160, 0.18);
+                transform: scale(1);
+            }
+            50% {
+                box-shadow: 0 0 100px rgba(120, 140, 160, 0.5), inset 0 0 65px rgba(120, 140, 160, 0.18), 0 20px 55px rgba(120, 140, 160, 0.28);
+                transform: scale(1.15);
+            }
+        }
+
+        .logo-inner {
+            width: 130px;
+            height: 130px;
+            background: linear-gradient(135deg, #7a9ab8, #9fb8d8);
+            border-radius: 30px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 
+                0 0 60px rgba(120, 140, 160, 0.6),
+                0 15px 45px rgba(120, 140, 160, 0.35),
+                inset 0 0 35px rgba(150, 180, 210, 0.25);
+            animation: rotateLogo3D 18s linear infinite;
+            transform-style: preserve-3d;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .logo-inner::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            animation: shine 3.5s infinite;
+        }
+
+        @keyframes shine {
+            0% { transform: translateX(-100%) translateY(-100%); }
+            100% { transform: translateX(100%) translateY(100%); }
+        }
+
+        @keyframes rotateLogo3D {
+            0% { transform: rotateX(15deg) rotateY(0deg) rotateZ(0deg); }
+            100% { transform: rotateX(15deg) rotateY(360deg) rotateZ(0deg); }
+        }
+
+        .logo-svg {
+            width: 100px;
+            height: 100px;
+            filter: drop-shadow(0 0 18px rgba(255, 255, 255, 0.95));
+            animation: floatLogo 3.8s ease-in-out infinite;
+            position: relative;
+            z-index: 2;
+        }
+
+        @keyframes floatLogo {
+            0%, 100% { transform: translateY(0px) scale(1); }
+            50% { transform: translateY(-15px) scale(1.08); }
+        }
+
+        .logo-ring {
+            position: absolute;
+            border: 3.5px solid rgba(120, 140, 160, 0.5);
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            animation: expandRing 2.2s ease-out infinite;
+            box-shadow: 0 0 35px rgba(120, 140, 160, 0.35);
+        }
+
+        @keyframes expandRing {
+            0% { width: 160px; height: 160px; opacity: 0.8; }
+            100% { width: 280px; height: 280px; opacity: 0; }
+        }
+
+        .logo-ring-inner {
+            position: absolute;
+            border: 2px solid rgba(120, 140, 160, 0.35);
+            border-radius: 50%;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            animation: expandRingInner 3.2s ease-out infinite;
+            box-shadow: 0 0 25px rgba(120, 140, 160, 0.25);
+        }
+
+        @keyframes expandRingInner {
+            0% { width: 120px; height: 120px; opacity: 1; }
+            100% { width: 230px; height: 230px; opacity: 0; }
+        }
+
+        /* ===== TEXT SECTIONS ===== */
+        .company-name {
+            font-size: 40px;
+            font-weight: 900;
+            color: #1f3a52;
+            margin-bottom: 5px;
+            letter-spacing: 2px;
+            animation: slideInTitle 0.9s ease-out 4.3s both;
+            text-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+            position: relative;
+            z-index: 2;
+        }
+
+        @keyframes slideInTitle {
+            from { opacity: 0; transform: translateY(-35px) scaleY(0.6); }
+            to { opacity: 1; transform: translateY(0) scaleY(1); }
+        }
+
+        .tagline {
+            font-size: 12px;
+            color: #2d4052;
+            margin-bottom: 22px;
+            letter-spacing: 1.8px;
+            font-weight: 750;
+            animation: slideInSubtitle 0.9s ease-out 4.45s both;
+            text-transform: uppercase;
+            position: relative;
+            z-index: 2;
+        }
+
+        @keyframes slideInSubtitle {
+            from { opacity: 0; transform: translateY(28px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .welcome-text {
+            color: #2d4052;
+            font-size: 20px;
+            font-weight: 800;
+            text-align: left;
+            margin-bottom: 18px;
+            animation: slideInWelcome 0.9s ease-out 4.6s both;
+            letter-spacing: 0.4px;
+            position: relative;
+            z-index: 2;
+        }
+
+        @keyframes slideInWelcome {
+            from { opacity: 0; transform: translateX(-45px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        /* ===== INPUT FIELDS ===== */
+        .input-group {
+            margin-bottom: 16px;
+            text-align: left;
+            animation: slideInInput 0.9s ease-out backwards;
+            position: relative;
+            z-index: 2;
+        }
+
+        .input-group:nth-child(1) { animation-delay: 4.75s; }
+        .input-group:nth-child(2) { animation-delay: 4.9s; }
+
+        @keyframes slideInInput {
+            from { opacity: 0; transform: translateX(-55px) rotateY(20deg); }
+            to { opacity: 1; transform: translateX(0) rotateY(0); }
+        }
+
+        .input-group label {
+            font-size: 11px;
+            color: #3d5368;
+            font-weight: 750;
+            display: block;
+            margin-bottom: 7px;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 13px 16px;
+            border-radius: 12px;
+            border: 1.8px solid #d5dce8;
+            outline: none;
+            font-size: 14px;
+            background: linear-gradient(135deg, #f5f7fb, #f8fafd);
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: inset 0 2px 8px rgba(120, 140, 160, 0.04);
+            color: #2d4052;
+            font-weight: 550;
+            letter-spacing: 0.25px;
+        }
+
+        .input-group input::placeholder {
+            color: rgba(45, 64, 82, 0.5);
+        }
+
+        .input-group input:focus {
+            border-color: #b0c8e0;
+            background: linear-gradient(135deg, #f5f7fb, #f8fafd);
+            box-shadow: 
+                0 0 40px rgba(120, 140, 160, 0.2),
+                inset 0 0 20px rgba(120, 140, 160, 0.08),
+                0 6px 18px rgba(120, 140, 160, 0.14);
+            transform: translateZ(8px) scale(1.04);
+        }
+
+        /* ===== LOGIN BUTTON ===== */
+        .login-button {
+            width: 100%;
+            padding: 14px;
+            border-radius: 12px;
+            border: none;
+            background: linear-gradient(135deg, #7a9ab8, #9fb8d8);
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            margin-top: 28px;
+            box-shadow: 0 12px 35px rgba(120, 140, 160, 0.38);
+            animation: slideInButton 0.9s ease-out 5.05s both;
+            position: relative;
+            overflow: hidden;
+            letter-spacing: 1.3px;
+            text-transform: uppercase;
+            z-index: 2;
+        }
+
+        @keyframes slideInButton {
+            from { opacity: 0; transform: translateY(45px) scale(0.85); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .login-button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+            transition: left 0.8s ease;
+        }
+
+        .login-button:hover::before {
+            left: 100%;
+        }
+
+        .login-button:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 18px 50px rgba(120, 140, 160, 0.5);
+        }
+
+        .login-button:active {
+            transform: translateY(-2px);
+        }
+
+        /* ===== SIGNUP LINK ===== */
+        .signup-section {
+            margin-top: 18px;
+            font-size: 13px;
+            color: #3d5368;
+            animation: slideInSignup 0.9s ease-out 5.2s both;
+            padding-bottom: 8px;
+            position: relative;
+            z-index: 2;
+        }
+
+        @keyframes slideInSignup {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .signup-section a {
+            color: #1f3a52;
+            text-decoration: none;
+            font-weight: 800;
+            transition: all 0.3s ease;
+            position: relative;
+            letter-spacing: 0.35px;
+        }
+
+        .signup-section a::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 0;
+            height: 1.8px;
+            background: #1f3a52;
+            transition: width 0.3s ease;
+        }
+
+        .signup-section a:hover::after {
+            width: 100%;
+        }
+
+        .signup-section a:hover {
+            text-shadow: 0 0 10px rgba(120, 140, 160, 0.45);
+        }
+
+        /* Success State */
+        .login-button.success {
+            background: linear-gradient(135deg, #7a9a88, #9fc487);
+            box-shadow: 0 0 45px rgba(120, 140, 110, 0.5);
+        }
+
+        /* Scrollbar styling */
+        .login-container::-webkit-scrollbar {
+            width: 7px;
+        }
+
+        .login-container::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .login-container::-webkit-scrollbar-thumb {
+            background: rgba(120, 140, 160, 0.35);
+            border-radius: 4px;
+        }
+
+        .login-container::-webkit-scrollbar-thumb:hover {
+            background: rgba(120, 140, 160, 0.55);
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            body { align-items: center; justify-content: center; }
+            .login-container { width: 92%; padding: 32px 24px; border-radius: 28px; }
+            .company-name { font-size: 34px; }
+            .logo-wrapper { width: 130px; height: 130px; margin-bottom: 20px; }
+            .welcome-text { font-size: 18px; margin-bottom: 14px; }
+            .startup-logo { width: 180px; height: 180px; }
+            .startup-text { font-size: 42px; }
+            .torch-light { display: none; }
+            .blob-1, .blob-2 { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Torch Light Effect -->
+    <div class="torch-light"></div>
+
+    <!-- Animated Background -->
+    <div class="bg-animation">
+        <div class="floating-blob blob-1"></div>
+        <div class="floating-blob blob-2"></div>
+    </div>
+    <div class="particles-bg" id="particlesContainer"></div>
+
+    <!-- Startup Screen -->
+    <div class="startup-screen">
+        <div class="startup-content">
+            <div class="startup-logo">
+                <!-- HEARTBEAT + TECH LOGO WITH GREY/BLUE -->
+                <svg viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="heartGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" style="stop-color:#7a9ab8;stop-opacity:1" />
+                            <stop offset="100%" style="stop-color:#5a7085;stop-opacity:1" />
+                        </linearGradient>
+                        <filter id="glowEffect">
+                            <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+                            <feMerge>
+                                <feMergeNode in="coloredBlur"/>
+                                <feMergeNode in="SourceGraphic"/>
+                            </feMerge>
+                        </filter>
+                    </defs>
+
+                    <!-- Outer circle -->
+                    <circle cx="120" cy="120" r="115" fill="none" stroke="#7a9ab8" stroke-width="2" opacity="0.4" filter="url(#glowEffect)"/>
+
+                    <!-- Heart shape background -->
+                    <path d="M 120 180 C 80 145 50 120 50 95 C 50 75 65 60 80 60 C 95 60 110 70 120 80 C 130 70 145 60 160 60 C 175 60 190 75 190 95 C 190 120 160 145 120 180 Z" fill="url(#heartGrad)" opacity="0.15" filter="url(#glowEffect)"/>
+
+                    <!-- Main heart outline -->
+                    <path d="M 120 180 C 80 145 50 120 50 95 C 50 75 65 60 80 60 C 95 60 110 70 120 80 C 130 70 145 60 160 60 C 175 60 190 75 190 95 C 190 120 160 145 120 180 Z" fill="none" stroke="url(#heartGrad)" stroke-width="2.5" opacity="0.9" filter="url(#glowEffect)"/>
+
+                    <!-- Heartbeat line across -->
+                    <line x1="30" y1="120" x2="70" y2="120" stroke="#7a9ab8" stroke-width="2.5" stroke-linecap="round" filter="url(#glowEffect)"/>
+                    <polyline points="70,120 80,100 90,140 100,120 110,120" fill="none" stroke="#5a7085" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" filter="url(#glowEffect)"/>
+                    <line x1="110" y1="120" x2="210" y2="120" stroke="#7a9ab8" stroke-width="2.5" stroke-linecap="round" filter="url(#glowEffect)"/>
+
+                    <!-- Tech accent - small particles -->
+                    <circle cx="45" cy="70" r="3" fill="#717a8a" opacity="0.7" filter="url(#glowEffect)"/>
+                    <circle cx="195" cy="70" r="3" fill="#717a8a" opacity="0.7" filter="url(#glowEffect)"/>
+                    <circle cx="40" cy="140" r="2.5" fill="#7a9ab8" opacity="0.5"/>
+                    <circle cx="200" cy="140" r="2.5" fill="#7a9ab8" opacity="0.5"/>
+
+                    <!-- Orbital rings -->
+                    <circle cx="120" cy="120" r="60" fill="none" stroke="#7a9ab8" stroke-width="1" opacity="0.25" stroke-dasharray="5,5"/>
+                    <circle cx="120" cy="120" r="40" fill="none" stroke="#717a8a" stroke-width="1" opacity="0.2" stroke-dasharray="5,5"/>
+                </svg>
+            </div>
+            <div class="startup-text">BITSTORM</div>
+            <div class="startup-subtitle">Smart PPG Monitoring</div>
+            <div class="loading-dots">
+                <span class="dot">●</span>
+                <span class="dot">●</span>
+                <span class="dot">●</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Login Container -->
+    <div class="login-container">
+        <div class="logo-wrapper">
+            <div class="logo-ring"></div>
+            <div class="logo-ring-inner"></div>
+            <div class="logo-container">
+                <div class="logo-inner">
+                    <!-- HEARTBEAT + TECH LOGO WITH GREY/BLUE -->
+                    <svg class="logo-svg" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <linearGradient id="heartGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" style="stop-color:#ffffff;stop-opacity:1" />
+                                <stop offset="100%" style="stop-color:#e8f2f8;stop-opacity:1" />
+                            </linearGradient>
+                            <filter id="glowEffect2">
+                                <feGaussianBlur stdDeviation="1.5" result="coloredBlur"/>
+                                <feMerge>
+                                    <feMergeNode in="coloredBlur"/>
+                                    <feMergeNode in="SourceGraphic"/>
+                                </feMerge>
+                            </filter>
+                        </defs>
+
+                        <!-- Outer circle -->
+                        <circle cx="120" cy="120" r="115" fill="none" stroke="white" stroke-width="1.5" opacity="0.4" filter="url(#glowEffect2)"/>
+
+                        <!-- Heart shape background -->
+                        <path d="M 120 180 C 80 145 50 120 50 95 C 50 75 65 60 80 60 C 95 60 110 70 120 80 C 130 70 145 60 160 60 C 175 60 190 75 190 95 C 190 120 160 145 120 180 Z" fill="url(#heartGrad2)" opacity="0.25" filter="url(#glowEffect2)"/>
+
+                        <!-- Main heart outline -->
+                        <path d="M 120 180 C 80 145 50 120 50 95 C 50 75 65 60 80 60 C 95 60 110 70 120 80 C 130 70 145 60 160 60 C 175 60 190 75 190 95 C 190 120 160 145 120 180 Z" fill="none" stroke="url(#heartGrad2)" stroke-width="2" opacity="1" filter="url(#glowEffect2)"/>
+
+                        <!-- Heartbeat line across -->
+                        <line x1="30" y1="120" x2="70" y2="120" stroke="white" stroke-width="2" stroke-linecap="round" filter="url(#glowEffect2)"/>
+                        <polyline points="70,120 80,100 90,140 100,120 110,120" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" filter="url(#glowEffect2)"/>
+                        <line x1="110" y1="120" x2="210" y2="120" stroke="white" stroke-width="2" stroke-linecap="round" filter="url(#glowEffect2)"/>
+
+                        <!-- Tech accent - small particles -->
+                        <circle cx="45" cy="70" r="2.5" fill="white" opacity="0.8" filter="url(#glowEffect2)"/>
+                        <circle cx="195" cy="70" r="2.5" fill="white" opacity="0.8" filter="url(#glowEffect2)"/>
+                        <circle cx="40" cy="140" r="2" fill="white" opacity="0.6"/>
+                        <circle cx="200" cy="140" r="2" fill="white" opacity="0.6"/>
+
+                        <!-- Orbital rings -->
+                        <circle cx="120" cy="120" r="60" fill="none" stroke="white" stroke-width="0.8" opacity="0.3" stroke-dasharray="5,5"/>
+                        <circle cx="120" cy="120" r="40" fill="none" stroke="white" stroke-width="0.8" opacity="0.2" stroke-dasharray="5,5"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <div class="company-name">BitStorm</div>
+        <div class="tagline">Smart PPG Monitoring</div>
+        <div class="welcome-text">Welcome Back ,</div>
+
+        <form id="loginForm">
+            <div class="input-group">
+                <label>Email</label>
+                <input type="email" placeholder="example@email.com" id="loginEmail" required>
+            </div>
+
+            <div class="input-group">
+                <label>Password</label>
+                <input type="password" placeholder="••••••••" id="loginPassword" required>
+            </div>
+
+            <button type="submit" class="login-button">LOGIN</button>
+        </form>
+
+        <div class="signup-section">
+            Don't have an account? <a href="signup.html">Sign Up</a>
+        </div>
+    </div>
+
+    <script>
+        // ===== CREATE PARTICLES =====
+        function createParticles() {
+            const container = document.getElementById('particlesContainer');
+            const particleCount = 85;
+
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                
+                const x = Math.random() * window.innerWidth;
+                const y = Math.random() * window.innerHeight;
+                const duration = Math.random() * 32 + 28;
+                const delay = Math.random() * 8;
+                const size = Math.random() * 2 + 0.7;
+
+                particle.style.left = x + 'px';
+                particle.style.top = y + 'px';
+                particle.style.width = size + 'px';
+                particle.style.height = size + 'px';
+                particle.style.animation = `floatParticle ${duration}s linear ${delay}s infinite`;
+
+                container.appendChild(particle);
+            }
+        }
+
+        // Particle animation
+        const particleStyle = document.createElement('style');
+        particleStyle.textContent = `
+            @keyframes floatParticle {
+                0% { transform: translateY(0) translateX(0) scale(1) rotateZ(0deg); opacity: 0; }
+                5% { opacity: 0.5; }
+                95% { opacity: 0.5; }
+                100% { transform: translateY(-140vh) translateX(180px) scale(0) rotateZ(360deg); opacity: 0; }
+            }
+        `;
+        document.head.appendChild(particleStyle);
+
+        createParticles();
+
+        // ===== LOGIN FUNCTIONALITY =====
+        document.getElementById("loginForm").addEventListener("submit", function(e) {
+            e.preventDefault();
+
+            const enteredEmail = document.getElementById("loginEmail").value;
+            const enteredPassword = document.getElementById("loginPassword").value;
+
+            const storedEmail = localStorage.getItem("storedEmail");
+            const storedPassword = localStorage.getItem("storedPassword");
+
+            const loginBtn = document.querySelector('.login-button');
+
+            if (enteredEmail === storedEmail && enteredPassword === storedPassword) {
+                loginBtn.classList.add('success');
+                loginBtn.textContent = '✓ SUCCESS!';
+
+                const rect = loginBtn.getBoundingClientRect();
+                for (let i = 0; i < 32; i++) {
+                    const burst = document.createElement('div');
+                    burst.style.position = 'fixed';
+                    burst.style.width = '9px';
+                    burst.style.height = '9px';
+                    burst.style.background = '#7a9a88';
+                    burst.style.borderRadius = '50%';
+                    burst.style.left = rect.left + rect.width / 2 + 'px';
+                    burst.style.top = rect.top + 'px';
+                    burst.style.pointerEvents = 'none';
+                    burst.style.zIndex = '1000';
+                    burst.style.boxShadow = '0 0 14px rgba(122, 154, 136, 0.95)';
+                    document.body.appendChild(burst);
+
+                    const angle = (i / 32) * Math.PI * 2;
+                    const velocity = 6 + Math.random() * 4;
+
+                    let vx = Math.cos(angle) * velocity;
+                    let vy = Math.sin(angle) * velocity - 2.2;
+
+                    const life = 1600 + Math.random() * 450;
+                    const start = Date.now();
+
+                    const animate = () => {
+                        const elapsed = Date.now() - start;
+                        const progress = elapsed / life;
+
+                        if (progress > 1) {
+                            burst.remove();
+                            return;
+                        }
+
+                        vy += 0.24;
+                        burst.style.left = (parseFloat(burst.style.left) + vx) + 'px';
+                        burst.style.top = (parseFloat(burst.style.top) + vy) + 'px';
+                        burst.style.opacity = 1 - progress;
+
+                        requestAnimationFrame(animate);
+                    };
+                    animate();
+                }
+
+                setTimeout(() => {
+                    alert("Login Successful!");
+                    window.location.href = "homepage.html";
+                }, 1900);
+            } else {
+                loginBtn.style.animation = 'shake 0.6s ease-in-out';
+                loginBtn.style.boxShadow = '0 0 38px rgba(200, 130, 130, 0.5)';
+                
+                alert("Wrong email or password!");
+
+                setTimeout(() => {
+                    loginBtn.style.animation = '';
+                    loginBtn.style.boxShadow = '0 12px 35px rgba(120, 140, 160, 0.38)';
+                }, 600);
+            }
+        });
+
+        // Shake animation
+        const shakeStyle = document.createElement('style');
+        shakeStyle.textContent = `
+            @keyframes shake {
+                0%, 100% { transform: translateX(0); }
+                25% { transform: translateX(-14px); }
+                75% { transform: translateX(14px); }
+            }
+        `;
+        document.head.appendChild(shakeStyle);
+
+        // Input effects
+        const inputs = document.querySelectorAll('input');
+        inputs.forEach(input => {
+            input.addEventListener('focus', function() {
+                this.parentElement.style.transform = 'scale(1.04) translateY(-1.5px)';
+                this.parentElement.style.transition = 'all 0.3s ease';
+            });
+
+            input.addEventListener('blur', function() {
+                this.parentElement.style.transform = 'scale(1) translateY(0)';
+            });
+
+            input.addEventListener('input', function() {
+                if (this.value.length > 0) {
+                    this.style.borderColor = '#b0c8e0';
+                    this.style.background = 'rgba(120, 140, 160, 0.01)';
+                } else {
+                    this.style.borderColor = '#d5dce8';
+                    this.style.background = 'linear-gradient(135deg, #f5f7fb, #f8fafd)';
+                }
+            });
+        });
+
+        // Mouse parallax
+        const logoWrapper = document.querySelector('.logo-wrapper');
+        document.addEventListener('mousemove', (e) => {
+            const rect = logoWrapper.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+
+            const angleX = (e.clientY - centerY) * 0.028;
+            const angleY = (e.clientX - centerX) * 0.028;
+
+            logoWrapper.style.transform = 
+                `perspective(1100px) rotateX(${angleX}deg) rotateY(${angleY}deg)`;
+        });
+    </script>
+</body>
+</html>
